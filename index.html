@@ -155,7 +155,7 @@
                 ' preavvisa ', ' indica ', ' vieta ', ' consente ', ' impone ', 
                 ' obbliga ', ' si trova ', ' è posto ', ' comporta ', ' richiede ', 
                 ' segnala ', ' preannuncia ', ' invita ', ' equivale ', ' divide ', 
-                ' delimita ', ' è ', ' sono '
+                ' delimita ', ' è ', ' sono ', ' devono ', ' può ', ' possono '
             ];
 
             let csvContent = "\uFEFF"; // BOM per supportare caratteri accentati in Excel
@@ -167,13 +167,15 @@
                 const nextStartIndex = (i + 1 < indices.length) ? indices[i+1].startIndex : text.length;
                 const bloccoTesto = text.substring(current.startIndex, nextStartIndex);
 
-                // Cerca le frasi che terminano o sono seguite da VERO o FALSO
-                // L'espressione cerca una lettera maiuscola seguita da testo vario, e poi VERO o FALSO
-                const quizRegex = /([A-Z][^\n]+?)\s*(VERO|FALSO)/g;
+                // Pulizia del testo: rimuoviamo i ritorni a capo per evitare che la Regex si fermi a metà frase
+                let cleanText = bloccoTesto.replace(/\r?\n/g, ' ').replace(/\s+/g, ' ');
+
+                // Nuova Regex infallibile: cerca un ID numerico (4-5 cifre), eventuali virgole/virgolette, il testo e infine VERO o FALSO
+                const quizRegex = /\b\d{4,5}\b\s*[,"]*\s*(.+?)\s*(VERO|FALSO)\b/g;
                 let quizMatch;
 
-                while ((quizMatch = quizRegex.exec(bloccoTesto)) !== null) {
-                    let frase = quizMatch[1].replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+                while ((quizMatch = quizRegex.exec(cleanText)) !== null) {
+                    let frase = quizMatch[1].replace(/"/g, '').trim(); // Rimuove virgolette residue
                     
                     // Esclude header sporchi presi per sbaglio dalle tabelle del PDF
                     if(frase.includes("Numero domanda") || frase.includes("Testo domanda")) continue;
